@@ -40,7 +40,12 @@ static int checkIntersections(const Ray& ray, const std::vector<Sphere>& Scene) 
 
 
 int main() {
-    std::ofstream outputFile {"../Output.ppm"};
+    #ifndef NDEBUG
+        std::ofstream outputFile {"../Output.ppm"};
+    #else
+        std::ofstream outputFile {"Output.ppm"};
+    #endif
+
 
     constexpr int SCREEN_WIDTH {400};
     constexpr int SCREEN_HEIGHT {225};
@@ -51,6 +56,7 @@ int main() {
         {.radius = 2, .Centre = Vector3D{-3,-1, -4}}
     };
 
+
     std::array<int, 3> RGB {0,0,0};
 
     outputFile << "P3" << '\n';
@@ -60,7 +66,10 @@ int main() {
 
     for (int row {0}; row < SCREEN_HEIGHT; row++) {
         for (int column {0}; column < SCREEN_WIDTH; column++) {
+            //Calculates the position of each pixel assuming it is 1 unit away from the camera
             Vector3D pixel {((2*(column+0.5f)-SCREEN_WIDTH)/9)/25,((2*(row+0.5f)-SCREEN_HEIGHT)/9)/-25,-1}; // NOLINT(*-narrowing-conversions)
+
+            //Generates a ray for each pixel, fired out from the camera
             Ray ray {Camera,(pixel - Camera).normalisation()};
 
             int numOfIntersection {checkIntersections(ray, Scene)};

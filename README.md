@@ -26,4 +26,4 @@ Visual Studio (Just the compiler) - Potentially
 4. Utilize 3rd Party application to render .ppm file (i.e. gimp)
 
 Regardless, it should still show this image currently:
-![Demo_Image](<Screenshot 2026-11-19 214023.png>)
+![Demo_Image](<Screenshots/Screenshot 2026-11-19 214023.png>)
