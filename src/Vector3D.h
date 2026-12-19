@@ -39,7 +39,9 @@ public:
     //Convenience Operators
     Vector3D operator*=(double multiplier) {m_xpos *= multiplier, m_ypos *= multiplier, m_zpos *= multiplier; return *this;}
     Vector3D operator/=(double divisor) {m_xpos /= divisor, m_ypos /= divisor, m_zpos /= divisor; return *this;}
-    bool operator!() const {return (m_xpos ==0 and m_ypos == 0 and m_zpos == 0);}
+    bool operator!() const {return (m_xpos == 0 and m_ypos == 0 and m_zpos == 0);}
+    bool operator!=(const Vector3D& vec1) const{ return (m_xpos != vec1.get_xpos() and m_ypos != vec1.get_ypos() and m_zpos != vec1.get_zpos());}
+    bool operator==(const Vector3D& vec1) const{ return (m_xpos == vec1.get_xpos() and m_ypos == vec1.get_ypos() and m_zpos == vec1.get_zpos());}
     friend std::ostream& operator<< (std::ostream& out, const Vector3D& vector);
 };
 

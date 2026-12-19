@@ -8,33 +8,52 @@
 #include "Ray.h"
 #include "Sphere.h"
 #include "Vector3D.h"
+#define PASS
 
 static int checkIntersections(const Ray& ray, const std::vector<Sphere>& Scene) {
 
-
-    double t {0.0};
-    Vector3D Point {};
+    Vector3D closestIntersection {};
     for (const Sphere& Object : Scene) {
-        t= 0.0;
-        while (t < 100) {
-            Point = ray.at(t);
+        Vector3D Intersection {};
+        Vector3D rayDirection = ray.getDirection();
+        Vector3D sphereVector = ray.getOrigin() - Object.Centre;
 
-            const double Distance = sqrt(
-                (Point.get_xpos() - Object.Centre.get_xpos()) * (Point.get_xpos() - Object.Centre.get_xpos()) +
-                   (Point.get_ypos() - Object.Centre.get_ypos()) * (Point.get_ypos() - Object.Centre.get_ypos()) +
-                   (Point.get_zpos() - Object.Centre.get_zpos()) * (Point.get_zpos() - Object.Centre.get_zpos()));
+        //Calculate Coefficients
+        double a = rayDirection.dotProduct(rayDirection);
+        double b = sphereVector.dotProduct(rayDirection);
+        double c = sphereVector.dotProduct(sphereVector)-(Object.radius*Object.radius);
 
-            if (Distance < Object.radius ) {
-                return 2;
-            }
-            if (Distance == Object.radius) {
-                return 1;
-            }
+        //Determine the number of intersections
+        double Discriminant = 4*b*b - 4*a*c;
 
-            t += 0.1;
+        if (Discriminant < 0) {
+            continue; //Skip as there is no intersection
         }
+        if (Discriminant > 0) {
+            double pt = (-b+sqrt(Discriminant))/a; //First Solution
+            double nt = (-b-sqrt(Discriminant))/a; //Second Solution
+            if ((pt > nt) && nt > 0) {
+                Intersection = ray.at(nt);
+            } else if (pt > 0){
+                Intersection = ray.at(pt);
+            } else {
+                continue; //No Valid Intersection
+            }
+        }
+        else {
+            double t = -b/(2*a); //Return the only t value the ray hits
+            Intersection = ray.at(t);
+        }
+
+        if (Intersection.getLength() < closestIntersection.getLength() || closestIntersection == Vector3D {0,0,0}) {
+            closestIntersection = Intersection;
+        }
+
     }
-    return 0;
+    if (!closestIntersection) {
+        return 0;
+    }
+    return 1;
 
 }
 
@@ -72,9 +91,9 @@ int main() {
             //Generates a ray for each pixel, fired out from the camera
             Ray ray {Camera,(pixel - Camera).normalisation()};
 
-            int numOfIntersection {checkIntersections(ray, Scene)};
+            int Intersection {checkIntersections(ray, Scene)};
 
-            if (numOfIntersection > 0) {
+            if (Intersection > 0) {
                 RGB = {255, 0, 0};
                 outputFile << 255 - (round(static_cast<float>(row)/SCREEN_HEIGHT * 128) + round(static_cast<float>(column)/SCREEN_WIDTH * 128)) << ' ' << 0 << ' ' << round(static_cast<float>(column)/SCREEN_WIDTH * 128) + round(static_cast<float>(row)/SCREEN_HEIGHT * 128) << '\n';
             } else {

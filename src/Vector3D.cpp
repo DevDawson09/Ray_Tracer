@@ -37,7 +37,7 @@ double Vector3D::dotProduct(const Vector3D& vec2) const {
     return (m_xpos * vec2.m_xpos + m_ypos * vec2.m_ypos + m_zpos * vec2.m_zpos);
 }
 
-//Returns Length
+//Returns Length from the origin
 double Vector3D::getLength() const {
     return sqrt(m_xpos*m_xpos + m_ypos*m_ypos + m_zpos*m_zpos);
 }
