@@ -12,9 +12,11 @@
 
 static int checkIntersections(const Ray& ray, const std::vector<Sphere>& Scene) {
 
-    Vector3D closestIntersection {};
+    double t {0};
+    Vector3D closestIntersection {ray.at(t)};
     for (const Sphere& Object : Scene) {
-        Vector3D Intersection {};
+        Vector3D intersection {};
+        double temp_t;
         Vector3D rayDirection = ray.getDirection();
         Vector3D sphereVector = ray.getOrigin() - Object.Centre;
 
@@ -30,30 +32,34 @@ static int checkIntersections(const Ray& ray, const std::vector<Sphere>& Scene) 
             continue; //Skip as there is no intersection
         }
         if (Discriminant > 0) {
-            double pt = (-b+sqrt(Discriminant))/a; //First Solution
-            double nt = (-b-sqrt(Discriminant))/a; //Second Solution
-            if ((pt > nt) && nt > 0) {
-                Intersection = ray.at(nt);
-            } else if (pt > 0){
-                Intersection = ray.at(pt);
+            double t1 = (-b+sqrt(Discriminant))/a; //First Solution
+            double t2 = (-b-sqrt(Discriminant))/a; //Second Solution
+            if ((t1 > t2) && ray.at(t2).getLength() > 1) {
+                temp_t = t2;
+            } else if (ray.at(t1).getLength() > 1){
+                temp_t = t1;
             } else {
                 continue; //No Valid Intersection
             }
         }
         else {
-            double t = -b/(2*a); //Return the only t value the ray hits
-            Intersection = ray.at(t);
+            double t1 = -b/(2*a); //Return the only t value the ray hits
+            temp_t = t1;
         }
 
-        if (Intersection.getLength() < closestIntersection.getLength() || closestIntersection == Vector3D {0,0,0}) {
-            closestIntersection = Intersection;
+        intersection = ray.at(temp_t);
+        closestIntersection = ray.at(t);
+        if (intersection.getLength() < closestIntersection.getLength() || !closestIntersection) {
+            t = temp_t;
         }
 
     }
+
+    closestIntersection = ray.at(t);
     if (!closestIntersection) {
-        return 0;
+        return -1;
     }
-    return 1;
+    return t;
 
 }
 
@@ -70,8 +76,8 @@ int main() {
     constexpr int SCREEN_HEIGHT {225};
     const Vector3D Camera {0,0,0};
     const std::vector<Sphere> Scene {
-        {.radius = 1, .Centre = Vector3D{0,0,-5}},
-        {.radius = 2, .Centre = Vector3D{3, 1, -2}},
+        {.radius = 1, .Centre = Vector3D{0,1,-5}},
+        {.radius = 2, .Centre = Vector3D{3, 0, -2}},
         {.radius = 2, .Centre = Vector3D{-3,-1, -4}}
     };
 
@@ -92,6 +98,7 @@ int main() {
             Ray ray {Camera,(pixel - Camera).normalisation()};
 
             int Intersection {checkIntersections(ray, Scene)};
+
 
             if (Intersection > 0) {
                 RGB = {255, 0, 0};
