@@ -3,7 +3,7 @@
 #include <iostream>
 #include <cmath>
 #include <vector>
-#include <array>
+#include <algorithm>
 
 #include "Ray.h"
 #include "Objects.h"
@@ -12,7 +12,9 @@
 #define NullVector Vector3D{0,0,0}
 
 
-static Vector3D constructHitRecord(const Ray& ray, const std::vector<Sphere>& Scene, HitRecord& hitRecord) {
+static HitRecord constructHitRecord(const Ray& ray, const std::vector<Sphere>& Scene) {
+
+    HitRecord hitRecord {};
 
     double t {0};
     Vector3D closestIntersection {ray.at(t)};
@@ -30,7 +32,7 @@ static Vector3D constructHitRecord(const Ray& ray, const std::vector<Sphere>& Sc
         double c = sphereVector.dotProduct(sphereVector)-(Object.radius*Object.radius);
 
         //Determine the number of intersections
-        double Discriminant = 4*b*b - 4*a*c;
+        double Discriminant = b*b - a*c;
 
         if (Discriminant < 0) {
             continue; //Skip as there is no intersection
@@ -44,16 +46,17 @@ static Vector3D constructHitRecord(const Ray& ray, const std::vector<Sphere>& Sc
             } else if (t1 > 0){
                 temp_t = t1;
             } else {
-                foundIntersection = false;
                 continue; //No Valid Intersection
             }
         }
         else {
             double t1 = -b/a; //Return the only t value the ray hits
             temp_t = t1;
+            foundIntersection = true;
         }
 
-        if ((t < temp_t && foundIntersection) || !closestIntersection) {
+        closestIntersection = ray.at(t);
+        if ((t > temp_t && foundIntersection) || !closestIntersection) {
             t = temp_t;
             closestSphere = Object;
         }
@@ -67,16 +70,22 @@ static Vector3D constructHitRecord(const Ray& ray, const std::vector<Sphere>& Sc
             .closestObject = closestSphere,
             .normal = normalVector,
             .intersectionPoint = closestIntersection,
-            .intersectionDistance = t
+            .intersectionDistance = t,
+            .validIntersection = true
         };
-        return normalVector;
     }
 
     
-    return NullVector;
+    return hitRecord;
 
+}
 
+static void calculateSurface(const HitRecord& hitRecord, std::ofstream& output, const std::vector<PointLight>& lights) {
+    const int red {static_cast<int>(std::max(0.0,hitRecord.normal.dotProduct((lights[0].position - hitRecord.intersectionPoint).normalisation())) * hitRecord.closestObject.colour.red ) };
+    const int green {static_cast<int>(std::max(0.0,hitRecord.normal.dotProduct((lights[0].position - hitRecord.intersectionPoint).normalisation())) * hitRecord.closestObject.colour.green)};
+    const int blue {static_cast<int>(std::max(0.0,hitRecord.normal.dotProduct((lights[0].position - hitRecord.intersectionPoint).normalisation())) * hitRecord.closestObject.colour.blue)};
 
+    output << red << " " << green << " " << blue << "\n";
 }
 
 int main() {
@@ -91,16 +100,14 @@ int main() {
     constexpr int SCREEN_HEIGHT {225};
     const Vector3D Camera {0,0,0};
     const std::vector<PointLight> lights {
-        {.intensity = 3, .position = Vector3D {0,0,0}}
+        {.intensity = 3, .position = Vector3D {0,1,-2}}
     };
     const std::vector<Sphere> Scene {
-        {.radius = 2, .Centre = Vector3D{0,1,-5}},
-        {.radius = 1, .Centre = Vector3D{3, 0, -2}},
-        {.radius = 1, .Centre = Vector3D{-3,0, -2}}
+        {.radius = 2, .Centre = Vector3D{-3,3,-4}, .colour = {255, 0,0}},
+        {.radius = 1, .Centre = Vector3D{3, 0, -2}, .colour = {255, 0,0}},
+        {.radius = 2, .Centre = Vector3D{0,-2, -6}, .colour = {255, 0,0}}
     };
 
-
-    std::array<int, 3> RGB {};
 
     outputFile << "P3" << '\n';
     outputFile << SCREEN_WIDTH << ' ' << SCREEN_HEIGHT << "\n255\n";
@@ -110,12 +117,6 @@ int main() {
     for (int row {0}; row < SCREEN_HEIGHT; row++) {
         for (int column {0}; column < SCREEN_WIDTH; column++) {
 
-            HitRecord hitRecord {};
-
-            if (row == 112 && column == 0) {
-                std::cout << "count " << '\n';
-            }
-
             //Calculates the position of each pixel assuming it is 1 unit away from the camera
             Vector3D pixel {((2*(column+0.5f)-SCREEN_WIDTH)/9)/25,((2*(row+0.5f)-SCREEN_HEIGHT)/9)/-25,-1}; // NOLINT(*-narrowing-conversions)
 
@@ -123,16 +124,12 @@ int main() {
             Ray ray {Camera,(pixel - Camera).normalisation()};
 
             //hitRecord is an out Parameter
-            Vector3D normalVector {constructHitRecord(ray, Scene, hitRecord)};
+            HitRecord hitRecord {constructHitRecord(ray, Scene)};
 
-            if (!normalVector) {
+            if (hitRecord.validIntersection != true) {
                 outputFile << 0 << " " << 0 << " "  << 0 << '\n';
             } else {
-                RGB[0] = round((normalVector.get_xpos() + 1.0f)/2 * 255);
-                RGB[1] = round((normalVector.get_ypos() + 1.0f)/2 * 255);
-                RGB[2] = round((normalVector.get_zpos() + 1.0f)/2 * 255);
-
-                outputFile << RGB[0] << " " << RGB[1] << " "  << RGB[2] << '\n';
+                calculateSurface(hitRecord, outputFile, lights);
             }
 
         }
