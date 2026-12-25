@@ -16,7 +16,8 @@ For this project, i decided to use entirely C++.
 As for the IDE, i used entirely CLion as it's what i'm most comfortable with.
 
 **REQUIREMENTS**
-Windows 64-bit
+Windows 64-bit and the
+Visual Studio Compiler (potentially)
 
 **HOW TO RUN**
 1. Download .ZIP Folder
